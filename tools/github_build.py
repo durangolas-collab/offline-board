@@ -77,8 +77,13 @@ def api(path, method="GET", payload=None, allow_404=False):
         die(f"GitHub API {method} {path}: HTTP {e.code}: {detail}")
 
 
+def redact(text):
+    return text.replace(TOKEN, "<token>") if TOKEN else text
+
+
 def run(cmd, cwd=None, check=True):
-    print("$", " ".join(c if "x-access-token" not in c else "<remote>" for c in cmd))
+    safe = ["<remote>" if "x-access-token" in c else redact(c) for c in cmd]
+    print("$", " ".join(safe))
     return subprocess.run(cmd, cwd=cwd, check=check, text=True, capture_output=True)
 
 
@@ -123,8 +128,12 @@ def main():
     else:
         run(["git", "remote", "add", "origin", remote], cwd=ROOT)
     push = run(["git", "push", "-f", "origin", f"HEAD:{branch}"], cwd=ROOT, check=False)
+    clean_remote = f"https://github.com/{REPO}.git"
     if push.returncode != 0:
-        die(f"git push failed: {push.stderr[-400:]}")
+        run(["git", "remote", "set-url", "origin", clean_remote], cwd=ROOT, check=False)
+        die(f"git push failed: {redact(push.stderr[-400:])}")
+    # Не оставляем токен в .git/config после сборки.
+    run(["git", "remote", "set-url", "origin", clean_remote], cwd=ROOT, check=False)
     print("Код загружен")
 
     dispatched = False
