@@ -1,0 +1,169 @@
+{
+  "app": "offline_board",
+  "version": "1.0",
+  "id": "example-board-001",
+  "name": "Пример доски",
+  "createdAt": "2026-01-01T10:00:00.000",
+  "updatedAt": "2026-01-01T10:00:00.000",
+  "settings": {
+    "background": 4294967295,
+    "showGrid": true,
+    "gridSize": 20.0
+  },
+  "elements": [
+    {
+      "id": "el-frame",
+      "type": "frame",
+      "x": -260,
+      "y": -160,
+      "width": 720,
+      "height": 420,
+      "rotation": 0,
+      "opacity": 1,
+      "z": 1,
+      "groupId": null,
+      "frameId": null,
+      "locked": false,
+      "visible": true,
+      "title": "Пример фрейма",
+      "color": 4288324536
+    },
+    {
+      "id": "el-sticky",
+      "type": "sticky",
+      "x": -200,
+      "y": -90,
+      "width": 190,
+      "height": 170,
+      "rotation": -3,
+      "opacity": 1,
+      "z": 2,
+      "groupId": "grp-1",
+      "frameId": "el-frame",
+      "locked": false,
+      "visible": true,
+      "text": "Идея!",
+      "color": 4294960486,
+      "textColor": 4281019962,
+      "fontSize": 22,
+      "bold": true,
+      "align": "left"
+    },
+    {
+      "id": "el-sticky2",
+      "type": "sticky",
+      "x": 40,
+      "y": -70,
+      "width": 190,
+      "height": 170,
+      "rotation": 2,
+      "opacity": 1,
+      "z": 3,
+      "groupId": "grp-1",
+      "frameId": "el-frame",
+      "locked": false,
+      "visible": true,
+      "text": "Перенесите файл\nна другое устройство",
+      "color": 4290307839,
+      "textColor": 4281019962,
+      "fontSize": 16,
+      "bold": false,
+      "align": "left"
+    },
+    {
+      "id": "el-shape",
+      "type": "shape",
+      "x": -180,
+      "y": 130,
+      "width": 200,
+      "height": 90,
+      "rotation": 0,
+      "opacity": 1,
+      "z": 4,
+      "groupId": null,
+      "frameId": "el-frame",
+      "locked": false,
+      "visible": true,
+      "shape": "rectangle",
+      "fillColor": 4290769878,
+      "strokeColor": 4281019962,
+      "strokeWidth": 2,
+      "text": "Фигура",
+      "textColor": 4281019962,
+      "fontSize": 16
+    },
+    {
+      "id": "el-text",
+      "type": "text",
+      "x": 100,
+      "y": 150,
+      "width": 240,
+      "height": 60,
+      "rotation": 0,
+      "opacity": 1,
+      "z": 5,
+      "groupId": null,
+      "frameId": "el-frame",
+      "locked": false,
+      "visible": true,
+      "text": "Offline Board",
+      "color": 4282540789,
+      "fontSize": 28,
+      "bold": true,
+      "italic": false,
+      "align": "left"
+    },
+    {
+      "id": "el-line",
+      "type": "line",
+      "x": -10,
+      "y": -5,
+      "width": 50,
+      "height": 100,
+      "rotation": 0,
+      "opacity": 1,
+      "z": 6,
+      "groupId": null,
+      "frameId": null,
+      "locked": false,
+      "visible": true,
+      "start": [
+        0.0,
+        0.0
+      ],
+      "end": [
+        40.0,
+        95.0
+      ],
+      "color": 4281019962,
+      "strokeWidth": 3,
+      "startArrow": false,
+      "endArrow": true,
+      "fromId": "el-sticky",
+      "toId": "el-sticky2"
+    }
+  ],
+  "comments": [
+    {
+      "id": "cm-1",
+      "x": 120,
+      "y": -110,
+      "text": "Это комментарий",
+      "author": "Вы",
+      "color": 4294947751,
+      "resolved": false,
+      "createdAt": "2026-01-01T10:05:00.000",
+      "elementId": null
+    }
+  ],
+  "groups": [
+    {
+      "id": "grp-1",
+      "name": "Группа 1",
+      "elementIds": [
+        "el-sticky",
+        "el-sticky2"
+      ]
+    }
+  ]
+}
