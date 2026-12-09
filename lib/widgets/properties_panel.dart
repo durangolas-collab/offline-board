@@ -22,17 +22,21 @@ class PropertiesPanel extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         children: <Widget>[
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Text(
-                'Свойства',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              if (elements.isNotEmpty)
-                IconButton(
-                  icon: const Icon(Icons.close, size: 18),
-                  onPressed: provider.clearSelection,
+              Expanded(
+                child: Text(
+                  'Свойства',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
+              ),
+              IconButton(
+                tooltip: 'Закрыть панель',
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: provider.closeProperties,
+              ),
             ],
           ),
           const Divider(),

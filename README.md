@@ -18,7 +18,7 @@
 
 ## Запуск
 
-Нужны Flutter SDK (Dart >= 3.3) и, соответственно, Android SDK / Visual Studio с
+Нужны Flutter SDK (Dart >= 3.4) и, соответственно, Android SDK / Visual Studio с
 нагрузкой C++ для Windows.
 
 ```bash
@@ -52,6 +52,8 @@ flutter build apk --release
 1. Загрузите папку `offline_board` в новый GitHub-репозиторий (или добавьте её в существующий).
 2. Откройте вкладку **Actions** → **Build APK + Windows EXE** → **Run workflow**.
 3. После завершения скачайте артефакты `apk-release` и `windows-release`.
+   - APK: `app-release.apk` (универсальный) и `app-{arm64-v8a,armeabi-v7a,x86_64}-release.apk`.
+   - EXE: `offline-board-windows.zip` — распакуйте целиком, `.exe` работает только вместе с DLL из архива.
 
 Автоматически это можно сделать с токеном GitHub (classic PAT со скоупами
 `repo` и `workflow`; токен создаётся на https://github.com/settings/tokens):
@@ -66,8 +68,6 @@ python3 tools/github_build.py
 Скрипт сам запушит код, запустит workflow, дождётся сборки и скачает
 артефакты в папку `artifacts/`. Внимание: push выполняется с `-f` — не
 используйте скрипт с репозиторием, где есть ценные данные.
-   - APK: `app-release.apk` (универсальный) и `app-{arm64-v8a,armeabi-v7a,x86_64}-release.apk`.
-   - EXE: `offline-board-windows.zip` — распакуйте целиком, `.exe` работает только вместе с DLL из архива.
 
 Workflow можно также запустить автоматически по тегу `v*`.
 

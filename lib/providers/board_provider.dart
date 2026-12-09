@@ -36,6 +36,8 @@ class BoardProvider extends ChangeNotifier {
   bool get showLayers => _showLayers;
   bool _showComments = false;
   bool get showComments => _showComments;
+  bool _showProperties = false;
+  bool get showProperties => _showProperties;
 
   String? editingElementId;
   bool _isSaved = true;
@@ -103,11 +105,53 @@ class BoardProvider extends ChangeNotifier {
 
   void toggleLayers() {
     _showLayers = !_showLayers;
+    if (_showLayers) {
+      _showComments = false;
+      _showProperties = false;
+    }
     notifyListeners();
   }
 
   void toggleComments() {
     _showComments = !_showComments;
+    if (_showComments) {
+      _showLayers = false;
+      _showProperties = false;
+    }
+    notifyListeners();
+  }
+
+  void toggleProperties() {
+    _showProperties = !_showProperties;
+    if (_showProperties) {
+      _showLayers = false;
+      _showComments = false;
+    }
+    notifyListeners();
+  }
+
+  void setPropertiesVisible(bool value) {
+    if (_showProperties == value) return;
+    _showProperties = value;
+    if (value) {
+      _showLayers = false;
+      _showComments = false;
+    }
+    notifyListeners();
+  }
+
+  void closeProperties() {
+    if (!_showProperties) return;
+    _showProperties = false;
+    notifyListeners();
+  }
+
+  /// Закрывает любую открытую боковую панель.
+  void closePanels() {
+    if (!_showLayers && !_showComments && !_showProperties) return;
+    _showLayers = false;
+    _showComments = false;
+    _showProperties = false;
     notifyListeners();
   }
 

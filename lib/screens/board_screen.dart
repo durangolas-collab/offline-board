@@ -31,6 +31,11 @@ class _BoardScreenState extends State<BoardScreen> {
     final args = ModalRoute.of(context)?.settings.arguments;
     final board = args is Board ? args : Board(id: 'draft', name: 'Доска');
     _provider = BoardProvider()..openBoard(board);
+    // На телефонах панель свойств скрыта и открывается поверх холста,
+    // на планшетах и десктопе — пристыкована справа.
+    _provider.setPropertiesVisible(
+      MediaQuery.sizeOf(context).shortestSide >= 600,
+    );
   }
 
   @override
@@ -78,6 +83,7 @@ class _BoardScreenState extends State<BoardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).shortestSide >= 600;
     return PopScope<Object?>(
       canPop: true,
       onPopInvokedWithResult: (didPop, result) {
@@ -86,6 +92,11 @@ class _BoardScreenState extends State<BoardScreen> {
       child: AnimatedBuilder(
         animation: _provider,
         builder: (context, _) {
+          final showProps = _provider.showProperties &&
+              !_provider.showLayers &&
+              !_provider.showComments;
+          final hasPanel =
+              _provider.showLayers || _provider.showComments || showProps;
           return Scaffold(
             appBar: AppBar(
               title: InkWell(
@@ -118,62 +129,161 @@ class _BoardScreenState extends State<BoardScreen> {
                   icon: const Icon(Icons.redo_rounded),
                   onPressed: _provider.canRedo ? _provider.redo : null,
                 ),
-                const VerticalDivider(width: 12),
-                IconButton(
-                  tooltip: 'Слои',
-                  icon: const Icon(Icons.layers_outlined),
-                  color: _provider.showLayers ? const Color(0xFF4262F5) : null,
-                  onPressed: _provider.toggleLayers,
-                ),
-                IconButton(
-                  tooltip: 'Комментарии',
-                  icon: const Icon(Icons.comment_outlined),
-                  color: _provider.showComments ? const Color(0xFF4262F5) : null,
-                  onPressed: _provider.toggleComments,
-                ),
-                IconButton(
-                  tooltip: 'Вписать в экран',
-                  icon: const Icon(Icons.fit_screen_outlined),
-                  onPressed: () => _canvasKey.currentState?.fitToContent(),
-                ),
-                const VerticalDivider(width: 12),
-                IconButton(
-                  tooltip: 'Экспорт файлом',
-                  icon: const Icon(Icons.ios_share_outlined),
-                  onPressed: _export,
-                ),
+                if (isWide) ...<Widget>[
+                  const VerticalDivider(width: 12),
+                  IconButton(
+                    tooltip: 'Слои',
+                    icon: const Icon(Icons.layers_outlined),
+                    color: _provider.showLayers ? const Color(0xFF4262F5) : null,
+                    onPressed: _provider.toggleLayers,
+                  ),
+                  IconButton(
+                    tooltip: 'Комментарии',
+                    icon: const Icon(Icons.comment_outlined),
+                    color: _provider.showComments ? const Color(0xFF4262F5) : null,
+                    onPressed: _provider.toggleComments,
+                  ),
+                  IconButton(
+                    tooltip: 'Свойства',
+                    icon: const Icon(Icons.tune_rounded),
+                    color: _provider.showProperties ? const Color(0xFF4262F5) : null,
+                    onPressed: _provider.toggleProperties,
+                  ),
+                  IconButton(
+                    tooltip: 'Вписать в экран',
+                    icon: const Icon(Icons.fit_screen_outlined),
+                    onPressed: () => _canvasKey.currentState?.fitToContent(),
+                  ),
+                  const VerticalDivider(width: 12),
+                  IconButton(
+                    tooltip: 'Экспорт файлом',
+                    icon: const Icon(Icons.ios_share_outlined),
+                    onPressed: _export,
+                  ),
+                ] else
+                  PopupMenuButton<String>(
+                    tooltip: 'Ещё',
+                    icon: const Icon(Icons.more_vert),
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'layers':
+                          _provider.toggleLayers();
+                          break;
+                        case 'comments':
+                          _provider.toggleComments();
+                          break;
+                        case 'properties':
+                          _provider.toggleProperties();
+                          break;
+                        case 'fit':
+                          _canvasKey.currentState?.fitToContent();
+                          break;
+                        case 'export':
+                          _export();
+                          break;
+                      }
+                    },
+                    itemBuilder: (ctx) => <PopupMenuEntry<String>>[
+                      CheckedPopupMenuItem<String>(
+                        value: 'layers',
+                        checked: _provider.showLayers,
+                        child: const Text('Слои'),
+                      ),
+                      CheckedPopupMenuItem<String>(
+                        value: 'comments',
+                        checked: _provider.showComments,
+                        child: const Text('Комментарии'),
+                      ),
+                      CheckedPopupMenuItem<String>(
+                        value: 'properties',
+                        checked: _provider.showProperties,
+                        child: const Text('Свойства'),
+                      ),
+                      const PopupMenuDivider(),
+                      const PopupMenuItem<String>(
+                        value: 'fit',
+                        child: Text('Вписать в экран'),
+                      ),
+                      const PopupMenuItem<String>(
+                        value: 'export',
+                        child: Text('Экспорт файлом'),
+                      ),
+                    ],
+                  ),
               ],
             ),
             body: Column(
               children: <Widget>[
                 Expanded(
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Stack(
-                          children: <Widget>[
-                            BoardCanvas(
-                              key: _canvasKey,
-                              provider: _provider,
-                              onOpenComments: _provider.toggleComments,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final panelWidth =
+                          (constraints.maxWidth * 0.92).clamp(240.0, 360.0).toDouble();
+                      return Stack(
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Stack(
+                                  children: <Widget>[
+                                    BoardCanvas(
+                                      key: _canvasKey,
+                                      provider: _provider,
+                                      onOpenComments: _provider.toggleComments,
+                                    ),
+                                    Positioned(
+                                      right: 12,
+                                      bottom: 12,
+                                      child: _ZoomControls(
+                                        onZoomIn: () =>
+                                            _canvasKey.currentState?.zoomIn(),
+                                        onZoomOut: () =>
+                                            _canvasKey.currentState?.zoomOut(),
+                                        onReset: () =>
+                                            _canvasKey.currentState?.resetZoom(),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (isWide && _provider.showLayers)
+                                LayersPanel(provider: _provider),
+                              if (isWide && _provider.showComments)
+                                CommentsPanel(provider: _provider),
+                              if (isWide && showProps)
+                                PropertiesPanel(provider: _provider),
+                            ],
+                          ),
+                          if (!isWide && hasPanel) ...<Widget>[
+                            Positioned.fill(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _provider.closePanels,
+                                child: Container(
+                                  color: const Color(0x40000000),
+                                ),
+                              ),
                             ),
                             Positioned(
-                              right: 12,
-                              bottom: 12,
-                              child: _ZoomControls(
-                                onZoomIn: () => _canvasKey.currentState?.zoomIn(),
-                                onZoomOut: () => _canvasKey.currentState?.zoomOut(),
-                                onReset: () => _canvasKey.currentState?.resetZoom(),
+                              top: 0,
+                              right: 0,
+                              bottom: 0,
+                              child: Material(
+                                elevation: 12,
+                                child: SizedBox(
+                                  width: panelWidth,
+                                  child: _provider.showLayers
+                                      ? LayersPanel(provider: _provider)
+                                      : _provider.showComments
+                                          ? CommentsPanel(provider: _provider)
+                                          : PropertiesPanel(provider: _provider),
+                                ),
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                      if (_provider.showLayers) LayersPanel(provider: _provider),
-                      if (_provider.showComments) CommentsPanel(provider: _provider),
-                      if (!_provider.showLayers && !_provider.showComments)
-                        PropertiesPanel(provider: _provider),
-                    ],
+                        ],
+                      );
+                    },
                   ),
                 ),
                 BoardToolbar(provider: _provider),

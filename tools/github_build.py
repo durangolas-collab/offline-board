@@ -39,6 +39,20 @@ def die(msg):
     sys.exit(1)
 
 
+class _StripAuthOnRedirect(urllib.request.HTTPRedirectHandler):
+    """GitHub отдаёт артефакт редиректом на Azure Blob.
+
+    Подписанный URL Azure не принимает заголовок Authorization, поэтому при
+    переходе на другой хост его нужно убрать (иначе 401).
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            new.remove_header("Authorization")
+        return new
+
+
 def api(path, method="GET", payload=None, allow_404=False):
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(
@@ -172,7 +186,8 @@ def main():
         target_dir = OUT / name
         target_dir.mkdir(parents=True, exist_ok=True)
         zip_path = target_dir / f"{name}.zip"
-        with urllib.request.urlopen(req, timeout=300) as resp, open(zip_path, "wb") as f:
+        opener = urllib.request.build_opener(_StripAuthOnRedirect)
+        with opener.open(req, timeout=300) as resp, open(zip_path, "wb") as f:
             shutil.copyfileobj(resp, f)
         with zipfile.ZipFile(zip_path) as z:
             z.extractall(target_dir)
