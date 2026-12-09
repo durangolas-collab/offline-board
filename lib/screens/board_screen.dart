@@ -19,12 +19,15 @@ class BoardScreen extends StatefulWidget {
 }
 
 class _BoardScreenState extends State<BoardScreen> {
-  late final BoardProvider _provider;
+  late BoardProvider _provider;
+  bool _initialized = false;
   final GlobalKey<BoardCanvasState> _canvasKey = GlobalKey<BoardCanvasState>();
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
     final args = ModalRoute.of(context)?.settings.arguments;
     final board = args is Board ? args : Board(id: 'draft', name: 'Доска');
     _provider = BoardProvider()..openBoard(board);
@@ -32,7 +35,10 @@ class _BoardScreenState extends State<BoardScreen> {
 
   @override
   void dispose() {
-    _provider.dispose();
+    if (_initialized) {
+      _provider.save();
+      _provider.dispose();
+    }
     super.dispose();
   }
 

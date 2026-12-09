@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:offline_board/models/board.dart';
 import 'package:offline_board/models/board_element.dart';

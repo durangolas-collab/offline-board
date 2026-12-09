@@ -120,24 +120,28 @@ class PropertiesPanel extends StatelessWidget {
           'X',
           e.x,
           (v) => provider.mutateSelected((el) => el.x = v),
+          fieldKey: 'x-${e.id}',
         ),
         const SizedBox(height: 6),
         _numberRow(
           'Y',
           e.y,
           (v) => provider.mutateSelected((el) => el.y = v),
+          fieldKey: 'y-${e.id}',
         ),
         const SizedBox(height: 6),
         _numberRow(
           'Ширина',
           e.width,
           (v) => provider.mutateSelected((el) => el.width = v < 1 ? 1 : v),
+          fieldKey: 'w-${e.id}',
         ),
         const SizedBox(height: 6),
         _numberRow(
           'Высота',
           e.height,
           (v) => provider.mutateSelected((el) => el.height = v < 1 ? 1 : v),
+          fieldKey: 'h-${e.id}',
         ),
 
         const SizedBox(height: 14),
@@ -162,8 +166,9 @@ class PropertiesPanel extends StatelessWidget {
           const SizedBox(height: 14),
           const Text('Текст', style: TextStyle(fontSize: 12, color: Colors.black54)),
           const SizedBox(height: 6),
-          TextField(
-            controller: TextEditingController(text: _textOf(e)),
+          TextFormField(
+            key: ValueKey<String>('text-${e.id}'),
+            initialValue: _textOf(e),
             maxLines: 3,
             onChanged: (text) => provider.mutateSelected((el) => _setText(el, text)),
             decoration: const InputDecoration(hintText: 'Введите текст'),
@@ -173,6 +178,7 @@ class PropertiesPanel extends StatelessWidget {
             'Размер шрифта',
             _fontSize(e),
             (v) => provider.mutateSelected((el) => _setFontSize(el, v < 6 ? 6 : v)),
+            fieldKey: 'fs-${e.id}',
           ),
         ],
 
@@ -308,17 +314,22 @@ class PropertiesPanel extends StatelessWidget {
         visualDensity: VisualDensity.compact,
       );
 
-  Widget _numberRow(String label, double value, ValueChanged<double> onChanged) {
-    final controller = TextEditingController(text: value.round().toString());
+  Widget _numberRow(
+    String label,
+    double value,
+    ValueChanged<double> onChanged, {
+    required String fieldKey,
+  }) {
     return Row(
       children: <Widget>[
         SizedBox(width: 86, child: Text(label, style: const TextStyle(fontSize: 12))),
         SizedBox(
           width: 90,
-          child: TextField(
-            controller: controller,
+          child: TextFormField(
+            key: ValueKey<String>(fieldKey),
+            initialValue: value.round().toString(),
             keyboardType: TextInputType.number,
-            onSubmitted: (v) {
+            onFieldSubmitted: (v) {
               final parsed = double.tryParse(v);
               if (parsed != null) onChanged(parsed);
             },
