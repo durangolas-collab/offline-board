@@ -42,6 +42,7 @@ class _Interaction {
   BoardElement? preview;
   Offset? lineStart;
   String? fromId;
+  ConnectorSide? fromSide;
   bool historyPushed = false;
 
   _Interaction({required this.kind, required this.startBoard, required this.startScreen});
@@ -229,6 +230,21 @@ class BoardCanvasState extends State<BoardCanvas> {
     return null;
   }
 
+  /// Точка связи на стороне выбранного объекта (если он один).
+  ({BoardElement element, ConnectorSide side, Offset point})? _anchorAt(
+    Offset screenPoint,
+  ) {
+    if (p.tool != BoardTool.select || p.selectedIds.length != 1) return null;
+    final element = p.selectedElements.single;
+    for (final side in ConnectorSide.values) {
+      final point = sideAnchorPoint(element, side);
+      if ((toScreen(point) - screenPoint).distance <= 20) {
+        return (element: element, side: side, point: point);
+      }
+    }
+    return null;
+  }
+
   // -------------------------------------------------------------------------
   // Жесты указателя
   // -------------------------------------------------------------------------
@@ -263,6 +279,18 @@ class BoardCanvasState extends State<BoardCanvas> {
     }
 
     if (p.tool == BoardTool.select) {
+      final anchor = _anchorAt(screen);
+      if (anchor != null) {
+        _interaction = _Interaction(
+          kind: _InteractionKind.connector,
+          startBoard: _cursor,
+          startScreen: screen,
+        )
+          ..lineStart = anchor.point
+          ..fromId = anchor.element.id
+          ..fromSide = anchor.side;
+        return;
+      }
       final handle = _handleAt(screen);
       if (handle != null && p.selectedElements.isNotEmpty) {
         _interaction = _Interaction(
@@ -356,16 +384,17 @@ class BoardCanvasState extends State<BoardCanvas> {
         break;
       case BoardTool.connector:
         final hit = hitTest(_cursor);
-        final start = hit == null
-            ? _cursor
-            : (hit is LineElement ? hit.start : hit.center);
+        final fromSide = hit == null ? null : nearestSide(hit, _cursor);
+        final start =
+            hit == null ? _cursor : sideAnchorPoint(hit, fromSide!);
         _interaction = _Interaction(
           kind: _InteractionKind.connector,
           startBoard: _cursor,
           startScreen: screen,
         )
           ..lineStart = start
-          ..fromId = hit?.id;
+          ..fromId = hit?.id
+          ..fromSide = fromSide;
         break;
       case BoardTool.comment:
         _askComment(_cursor);
@@ -459,6 +488,7 @@ class BoardCanvasState extends State<BoardCanvas> {
             e.y = s.y + delta.dy;
           }
         }
+        p.syncConnections();
         setState(() {});
         break;
 
@@ -491,6 +521,7 @@ class BoardCanvasState extends State<BoardCanvas> {
           math.max(top, bottom),
         );
         _applyResize(newBounds);
+        p.syncConnections();
         setState(() {});
         break;
 
@@ -593,7 +624,9 @@ class BoardCanvasState extends State<BoardCanvas> {
         final start = i.lineStart;
         if (start != null) {
           final linked = target != null && target.id != i.fromId;
-          final end = linked ? target.center : _cursor;
+          final toSide = linked ? nearestSide(target!, _cursor) : null;
+          final end =
+              linked ? sideAnchorPoint(target!, toSide!) : _cursor;
           // Слишком короткое перетаскивание игнорируем, иначе получается точка.
           if ((end - start).distance > 6) {
             p.addElement(LineElement(
@@ -604,7 +637,9 @@ class BoardCanvasState extends State<BoardCanvas> {
               strokeWidth: 3,
               endArrow: p.connectorArrow,
               fromId: i.fromId,
-              toId: linked ? target.id : null,
+              toId: linked ? target!.id : null,
+              fromSide: i.fromSide,
+              toSide: toSide,
             ));
           }
         }
@@ -902,6 +937,11 @@ class BoardCanvasState extends State<BoardCanvas> {
                     child: CustomPaint(
                       painter: _OverlayPainter(
                         selection: selectionBounds == null ? null : toScreenRect(selectionBounds!),
+                        anchors: p.tool == BoardTool.select &&
+                                p.selectedIds.length == 1 &&
+                                selectionBounds != null
+                            ? toScreenRect(selectionBounds!)
+                            : null,
                         marquee: _marquee == null ? null : toScreenRect(_marquee!),
                         comments: b.comments,
                         toScreen: toScreen,
@@ -1060,12 +1100,14 @@ class _GridPainter extends CustomPainter {
 
 class _OverlayPainter extends CustomPainter {
   final Rect? selection;
+  final Rect? anchors;
   final Rect? marquee;
   final List<BoardComment> comments;
   final Offset Function(Offset) toScreen;
 
   const _OverlayPainter({
     required this.selection,
+    required this.anchors,
     required this.marquee,
     required this.comments,
     required this.toScreen,
@@ -1111,6 +1153,27 @@ class _OverlayPainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.5,
         );
+      }
+
+      // Точки для быстрого создания связей: по одной на каждой стороне.
+      if (anchors != null) {
+        final points = <Offset>[
+          Offset(anchors!.center.dx, anchors!.top),
+          Offset(anchors!.right, anchors!.center.dy),
+          Offset(anchors!.center.dx, anchors!.bottom),
+          Offset(anchors!.left, anchors!.center.dy),
+        ];
+        final fill = Paint()..color = Colors.white;
+        final border = Paint()
+          ..color = const Color(0xFF4262F5)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2;
+        final dot = Paint()..color = const Color(0xFF4262F5);
+        for (final point in points) {
+          canvas.drawCircle(point, 8, fill);
+          canvas.drawCircle(point, 8, border);
+          canvas.drawCircle(point, 3, dot);
+        }
       }
     }
 

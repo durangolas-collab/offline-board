@@ -7,6 +7,39 @@ import 'enums.dart';
 
 enum ElementType { sticky, shape, text, line, image, frame }
 
+ConnectorSide? _connectorSideFromName(dynamic value) {
+  if (value is! String) return null;
+  for (final side in ConnectorSide.values) {
+    if (side.name == value) return side;
+  }
+  return null;
+}
+
+/// Точка на середине указанной стороны объекта.
+Offset sideAnchorPoint(BoardElement element, ConnectorSide side) {
+  final r = element.rect;
+  return switch (side) {
+    ConnectorSide.top => Offset(r.center.dx, r.top),
+    ConnectorSide.right => Offset(r.right, r.center.dy),
+    ConnectorSide.bottom => Offset(r.center.dx, r.bottom),
+    ConnectorSide.left => Offset(r.left, r.center.dy),
+  };
+}
+
+/// Ближайшая сторона объекта к точке [to].
+ConnectorSide nearestSide(BoardElement element, Offset to) {
+  var best = ConnectorSide.top;
+  var bestDistance = double.infinity;
+  for (final side in ConnectorSide.values) {
+    final distance = (sideAnchorPoint(element, side) - to).distanceSquared;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = side;
+    }
+  }
+  return best;
+}
+
 /// Базовый класс для всего, что лежит на доске.
 abstract class BoardElement {
   String id;
@@ -351,6 +384,8 @@ class LineElement extends BoardElement {
   bool endArrow;
   String? fromId;
   String? toId;
+  ConnectorSide? fromSide;
+  ConnectorSide? toSide;
 
   LineElement({
     required super.id,
@@ -369,6 +404,8 @@ class LineElement extends BoardElement {
     this.endArrow = true,
     this.fromId,
     this.toId,
+    this.fromSide,
+    this.toSide,
   }) : super(
           type: ElementType.line,
           x: start.dx,
@@ -421,6 +458,8 @@ class LineElement extends BoardElement {
         endArrow: endArrow,
         fromId: fromId,
         toId: toId,
+        fromSide: fromSide,
+        toSide: toSide,
       );
 
   @override
@@ -434,6 +473,8 @@ class LineElement extends BoardElement {
         'endArrow': endArrow,
         'fromId': fromId,
         'toId': toId,
+        'fromSide': fromSide?.name,
+        'toSide': toSide?.name,
       };
 
   factory LineElement.fromJson(Map<String, dynamic> j) {
@@ -454,6 +495,8 @@ class LineElement extends BoardElement {
     el.endArrow = j['endArrow'] as bool? ?? el.endArrow;
     el.fromId = j['fromId'] as String?;
     el.toId = j['toId'] as String?;
+    el.fromSide = _connectorSideFromName(j['fromSide']);
+    el.toSide = _connectorSideFromName(j['toSide']);
     return el;
   }
 }

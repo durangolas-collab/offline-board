@@ -342,16 +342,25 @@ class BoardProvider extends ChangeNotifier {
     scheduleSave();
   }
 
+  /// Удаляет выбранные объекты и связи, которые были к ним прикреплены.
   void deleteSelected() {
     final b = _board;
     if (b == null || selectedIds.isEmpty) return;
     _pushHistory();
-    b.elements.removeWhere((e) => selectedIds.contains(e.id));
+    final removed = <String>{...selectedIds};
+    for (final e in b.elements) {
+      if (e is LineElement) {
+        final attached = (e.fromId != null && selectedIds.contains(e.fromId)) ||
+            (e.toId != null && selectedIds.contains(e.toId));
+        if (attached) removed.add(e.id);
+      }
+    }
+    b.elements.removeWhere((e) => removed.contains(e.id));
     for (final g in b.groups) {
-      g.elementIds.removeWhere((id) => selectedIds.contains(id));
+      g.elementIds.removeWhere(removed.contains);
     }
     b.groups.removeWhere((g) => g.elementIds.isEmpty);
-    b.comments.removeWhere((c) => c.elementId != null && selectedIds.contains(c.elementId));
+    b.comments.removeWhere((c) => c.elementId != null && removed.contains(c.elementId));
     selectedIds.clear();
     editingElementId = null;
     b.touch();
@@ -546,6 +555,45 @@ class BoardProvider extends ChangeNotifier {
   }
 
   static int colorToIntSafe(Color c) => c.toARGB32();
+
+  // -------------------------------------------------------------------------
+  // Связи
+  // -------------------------------------------------------------------------
+
+  /// Притягивает концы прикреплённых связей к сторонам объектов.
+  void syncConnections() {
+    final b = _board;
+    if (b == null) return;
+    final byId = <String, BoardElement>{for (final e in b.elements) e.id: e};
+    for (final e in b.elements) {
+      if (e is! LineElement) continue;
+      final source = e.fromId == null ? null : byId[e.fromId];
+      final target = e.toId == null ? null : byId[e.toId];
+      if (source != null) {
+        e.fromSide ??= nearestSide(source, e.start);
+        final point = sideAnchorPoint(source, e.fromSide!);
+        if (e.start != point) e.start = point;
+      }
+      if (target != null) {
+        e.toSide ??= nearestSide(target, e.end);
+        final point = sideAnchorPoint(target, e.toSide!);
+        if (e.end != point) e.end = point;
+      }
+      if (source != null || target != null) {
+        final r = e.rect;
+        e.x = r.left;
+        e.y = r.top;
+        e.width = r.width;
+        e.height = r.height;
+      }
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    syncConnections();
+    super.notifyListeners();
+  }
 
   // -------------------------------------------------------------------------
   // Сохранение

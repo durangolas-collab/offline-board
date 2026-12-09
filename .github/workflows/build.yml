@@ -49,6 +49,9 @@ jobs:
       - name: Dependencies
         run: flutter pub get
 
+      - name: Test
+        run: flutter test --reporter expanded
+
       - name: Doctor
         run: flutter doctor -v || true
 

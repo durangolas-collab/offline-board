@@ -23,7 +23,7 @@ class ElementView extends StatelessWidget {
     if (!element.visible) return const SizedBox.shrink();
 
     final content = switch (element) {
-      StickyElement e => _sticky(e),
+      StickyElement e => _sticky(context, e),
       ShapeElement e => _shape(e),
       TextElement e => _text(e),
       LineElement e => _line(e),
@@ -42,7 +42,18 @@ class ElementView extends StatelessWidget {
     );
   }
 
-  Widget _sticky(StickyElement e) {
+  Widget _sticky(BuildContext context, StickyElement e) {
+    final style = TextStyle(
+      color: intToColor(e.textColor),
+      fontSize: e.fontSize,
+      fontWeight: e.bold ? FontWeight.bold : FontWeight.normal,
+      height: 1.25,
+    );
+    final alignment = switch (e.align) {
+      TextAlign.center => Alignment.topCenter,
+      TextAlign.right || TextAlign.end => Alignment.topRight,
+      _ => Alignment.topLeft,
+    };
     return Container(
       width: e.width,
       height: e.height,
@@ -60,15 +71,25 @@ class ElementView extends StatelessWidget {
             ? Border.all(color: const Color(0xFF4262F5), width: 2)
             : null,
       ),
-      child: Text(
-        e.text,
-        textAlign: e.align,
-        style: TextStyle(
-          color: intToColor(e.textColor),
-          fontSize: e.fontSize,
-          fontWeight: e.bold ? FontWeight.bold : FontWeight.normal,
-          height: 1.25,
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (e.text.isEmpty) return const SizedBox.expand();
+          final width = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : math.max(1.0, e.width - 24);
+          return FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: alignment,
+            child: SizedBox(
+              width: width,
+              child: Text(
+                e.text,
+                textAlign: e.align,
+                style: style,
+              ),
+            ),
+          );
+        },
       ),
     );
   }

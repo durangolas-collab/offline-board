@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/board.dart';
+import '../models/board_element.dart';
 
 /// Работа с файлами доски: сериализация, импорт и экспорт.
 class BoardFile {
@@ -18,6 +19,7 @@ class BoardFile {
   }
 
   static Board decode(String contents) {
+    if (contents.startsWith('\uFEFF')) contents = contents.substring(1);
     final dynamic raw = jsonDecode(contents);
     if (raw is! Map<String, dynamic>) {
       throw const FormatException('Файл доски имеет неверный формат');
@@ -25,6 +27,22 @@ class BoardFile {
     final board = Board.fromJson(raw);
     if (board.id.isEmpty) throw const FormatException('В файле отсутствует id доски');
     return board;
+  }
+
+  /// Проверяет, что изображения действительно лежат внутри файла .oboard.
+  /// Вызывается при импорте, чтобы не принять файл с потерянными картинками.
+  static void validateImages(Board board) {
+    for (final element in board.elements) {
+      if (element is! ImageElement) continue;
+      if (element.base64.isEmpty) {
+        throw const FormatException('В файле доски нет данных изображения');
+      }
+      try {
+        base64Decode(element.base64);
+      } on FormatException {
+        throw const FormatException('В файле доски повреждены данные изображения');
+      }
+    }
   }
 
   static Future<Directory> get boardsDirectory async {
@@ -78,12 +96,19 @@ class BoardFile {
       type: FileType.custom,
       allowedExtensions: <String>[extension, 'json'],
       allowMultiple: false,
-      withData: false,
+      withData: true,
     );
-    final path = result?.files.single.path;
-    if (path == null) return null;
-    final file = File(path);
-    final board = decode(await file.readAsString());
+    final file = result?.files.single;
+    if (file == null) return null;
+    String? contents;
+    if (file.bytes != null) {
+      contents = utf8.decode(file.bytes!);
+    } else if (file.path != null) {
+      contents = await File(file.path!).readAsString();
+    }
+    if (contents == null) return null;
+    final board = decode(contents);
+    validateImages(board);
     // Импортированная доска получает новый id, чтобы не перезаписать существующую.
     board.id = '${board.id}_${DateTime.now().millisecondsSinceEpoch}';
     board.touch();

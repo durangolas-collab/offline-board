@@ -40,6 +40,21 @@ class PropertiesPanel extends StatelessWidget {
             ],
           ),
           const Divider(),
+          if (elements.isNotEmpty) ...<Widget>[
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: provider.deleteSelected,
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: Text(elements.length > 1 ? 'Удалить (${elements.length})' : 'Удалить'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFD32F2F),
+                  side: const BorderSide(color: Color(0xFFEF9A9A)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           if (elements.isEmpty)
             _boardSettings(context)
           else if (elements.length == 1)

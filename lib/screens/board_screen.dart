@@ -129,6 +129,13 @@ class _BoardScreenState extends State<BoardScreen> {
                   icon: const Icon(Icons.redo_rounded),
                   onPressed: _provider.canRedo ? _provider.redo : null,
                 ),
+                if (_provider.selectedIds.isNotEmpty)
+                  IconButton(
+                    tooltip: 'Удалить выбранное',
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    color: const Color(0xFFD32F2F),
+                    onPressed: _provider.deleteSelected,
+                  ),
                 if (isWide) ...<Widget>[
                   const VerticalDivider(width: 12),
                   IconButton(

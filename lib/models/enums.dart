@@ -4,6 +4,9 @@ enum BoardTool { select, pan, sticky, shape, text, connector, frame, comment, im
 
 enum ShapeKind { rectangle, ellipse, triangle, diamond }
 
+/// Сторона объекта, к которой крепится связь.
+enum ConnectorSide { top, right, bottom, left }
+
 enum ResizeHandle {
   topLeft,
   topRight,
