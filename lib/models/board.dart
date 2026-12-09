@@ -139,6 +139,7 @@ class Board {
   Board({
     required this.id,
     required this.name,
+    this.version = fileVersion,
     DateTime? createdAt,
     DateTime? updatedAt,
     BoardSettings? settings,
@@ -155,6 +156,7 @@ class Board {
   Board copy() => Board(
         id: id,
         name: name,
+        version: version,
         createdAt: createdAt,
         updatedAt: updatedAt,
         settings: settings.copy(),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../models/board_element.dart';
+import '../models/enums.dart';
 import '../utils/color_utils.dart';
 
 /// Отображение одного элемента доски. Виджет сам не обрабатывает жесты —

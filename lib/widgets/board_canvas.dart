@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -17,11 +18,6 @@ import 'element_view.dart';
 /// Координаты доски могут быть отрицательными — сдвигаем их в положительную
 /// область для виджетов, а при отрисовке компенсируем сдвиг в матрице.
 const double kOrigin = 50000;
-
-// Биты модификаторов из dart:ui (ModifierKeys).
-const int kModifierShift = 1;
-const int kModifierControl = 4;
-const int kModifierMeta = 16;
 
 enum _InteractionKind { move, resize, create, marquee, pan, connector }
 
@@ -39,7 +35,7 @@ class _Snapshot {
 class _Interaction {
   final _InteractionKind kind;
   final Offset startBoard;
-  final Offset startScreen;
+  Offset startScreen;
   ResizeHandle? handle;
   Rect? startBounds;
   final Map<String, _Snapshot> snapshots = <String, _Snapshot>{};
@@ -253,8 +249,11 @@ class BoardCanvasState extends State<BoardCanvas> {
     _closeEditing();
 
     final screen = event.localPosition;
-    // 1 — левая, 2 — правая, 3 — средняя кнопка мыши.
-    if (event.button == 2 || event.button == 3 || _spaceDown || p.tool == BoardTool.pan) {
+    // Правая или средняя кнопка мыши — панорамирование.
+    if ((event.buttons & kSecondaryButton) != 0 ||
+        (event.buttons & kTertiaryButton) != 0 ||
+        _spaceDown ||
+        p.tool == BoardTool.pan) {
       _interaction = _Interaction(
         kind: _InteractionKind.pan,
         startBoard: _cursor,
@@ -277,7 +276,7 @@ class BoardCanvasState extends State<BoardCanvas> {
       }
       final hit = hitTest(_cursor);
       if (hit != null) {
-        if (event.modifiers & kModifierShift != 0) {
+        if (HardwareKeyboard.instance.isShiftPressed) {
           p.toggleSelection(hit.id);
           return;
         }
@@ -290,7 +289,10 @@ class BoardCanvasState extends State<BoardCanvas> {
         _captureSnapshots();
         return;
       }
-      if (event.modifiers & kModifierControl == 0) p.clearSelection();
+      if (!HardwareKeyboard.instance.isControlPressed &&
+          !HardwareKeyboard.instance.isMetaPressed) {
+        p.clearSelection();
+      }
       _interaction = _Interaction(
         kind: _InteractionKind.marquee,
         startBoard: _cursor,
@@ -631,9 +633,10 @@ class BoardCanvasState extends State<BoardCanvas> {
     _marquee = null;
   }
 
-  void _onPointerSignal(PointerScrollEvent event) {
-    final ctrl = event.modifiers & kModifierControl != 0 ||
-        event.modifiers & kModifierMeta != 0;
+  void _onPointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    final ctrl = HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
     if (ctrl) {
       _zoomAt(event.localPosition, event.scrollDelta.dy > 0 ? 0.9 : 1.1);
     } else {
@@ -762,7 +765,11 @@ class BoardCanvasState extends State<BoardCanvas> {
         return true;
       }
       if (ctrl && event.logicalKey == LogicalKeyboardKey.keyZ) {
-        if (HardwareKeyboard.instance.isShiftPressed) p.redo() else p.undo();
+        if (HardwareKeyboard.instance.isShiftPressed) {
+          p.redo();
+        } else {
+          p.undo();
+        }
         return true;
       }
       if (ctrl && event.logicalKey == LogicalKeyboardKey.keyY) {
@@ -798,7 +805,7 @@ class BoardCanvasState extends State<BoardCanvas> {
         ? SystemMouseCursors.grab
         : p.tool == BoardTool.select
             ? SystemMouseCursors.basic
-            : SystemMouseCursors.crosshair;
+            : SystemMouseCursors.precise;
 
     return Focus(
       autofocus: true,

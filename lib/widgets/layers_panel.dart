@@ -130,7 +130,7 @@ class LayersPanel extends StatelessWidget {
 
   IconData _iconFor(BoardElement e) => switch (e) {
         StickyElement() => Icons.sticky_note_2_outlined,
-        ShapeElement() => Icons.shape_outline_rounded,
+        ShapeElement() => Icons.category_outlined,
         TextElement() => Icons.text_fields_rounded,
         LineElement() => Icons.call_split_rounded,
         ImageElement() => Icons.image_outlined,

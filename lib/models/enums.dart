@@ -28,7 +28,7 @@ extension BoardToolLabel on BoardTool {
         BoardTool.select => Icons.near_me_rounded,
         BoardTool.pan => Icons.pan_tool_alt_rounded,
         BoardTool.sticky => Icons.sticky_note_2_rounded,
-        BoardTool.shape => Icons.shape_outline_rounded,
+        BoardTool.shape => Icons.category_outlined,
         BoardTool.text => Icons.text_fields_rounded,
         BoardTool.connector => Icons.call_split_rounded,
         BoardTool.frame => Icons.crop_free_rounded,
