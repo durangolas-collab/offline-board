@@ -43,6 +43,9 @@ jobs:
       - name: Generate Android platform folder
         run: flutter create --platforms=android .
 
+      - name: Remove generated placeholder test
+        run: rm -f test/widget_test.dart
+
       - name: Keep Android share/file-picker queries
         run: python3 tools/patch_android_manifest.py
 
