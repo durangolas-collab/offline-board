@@ -58,6 +58,33 @@ jobs:
       - name: Build split APKs (arm64 / arm32 / x64)
         run: flutter build apk --release --split-per-abi
 
+      - name: Sign APKs with stable key
+        env:
+          KS_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_BASE64" ]; then
+            echo "Ключ подписи не задан — оставляем debug-подпись"
+            exit 0
+          fi
+          KS="$RUNNER_TEMP/offline-board.p12"
+          printf '%s' "$KS_BASE64" | base64 -d > "$KS"
+          BT=$(ls -d "${ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -1)
+          echo "apksigner: $BT/apksigner"
+          for apk in build/app/outputs/flutter-apk/*-release.apk; do
+            echo "Подписываю $apk"
+            "$BT/apksigner" sign \
+              --ks "$KS" --ks-type PKCS12 \
+              --ks-pass "pass:$KS_PASS" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --key-pass "pass:$KEY_PASS" \
+              --out "${apk}.signed" "$apk"
+            mv "${apk}.signed" "$apk"
+            "$BT/apksigner" verify --print-certs "$apk" | head -4
+          done
+
       - name: Upload APKs
         uses: actions/upload-artifact@v7
         with:
