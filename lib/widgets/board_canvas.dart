@@ -590,18 +590,23 @@ class BoardCanvasState extends State<BoardCanvas> {
 
       case _InteractionKind.connector:
         final target = hitTest(_cursor);
-        if (target != null && target.id != i.fromId && i.lineStart != null) {
-          final line = LineElement(
-            id: p.newId(),
-            start: i.lineStart!,
-            end: target is LineElement ? target.center : target.center,
-            color: colorToInt(p.strokeColor),
-            strokeWidth: 3,
-            endArrow: p.connectorArrow,
-            fromId: i.fromId,
-            toId: target.id,
-          );
-          p.addElement(line);
+        final start = i.lineStart;
+        if (start != null) {
+          final linked = target != null && target.id != i.fromId;
+          final end = linked ? target.center : _cursor;
+          // Слишком короткое перетаскивание игнорируем, иначе получается точка.
+          if ((end - start).distance > 6) {
+            p.addElement(LineElement(
+              id: p.newId(),
+              start: start,
+              end: end,
+              color: colorToInt(p.strokeColor),
+              strokeWidth: 3,
+              endArrow: p.connectorArrow,
+              fromId: i.fromId,
+              toId: linked ? target.id : null,
+            ));
+          }
         }
         break;
 
@@ -730,14 +735,25 @@ class BoardCanvasState extends State<BoardCanvas> {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.image,
       allowMultiple: false,
-      withData: false,
+      withData: true,
     );
-    final path = result?.files.single.path;
-    if (path == null) return;
-    final bytes = await PlatformFileReader.readBytes(path);
-    if (bytes == null) return;
-    final name = result!.files.single.name;
-    final mime = name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+    final file = result?.files.single;
+    if (file == null) return;
+    var bytes = file.bytes;
+    if (bytes == null && file.path != null) {
+      bytes = await PlatformFileReader.readBytes(file.path!);
+    }
+    if (bytes == null || bytes.isEmpty) return;
+    final name = file.name.toLowerCase();
+    final mime = name.endsWith('.png')
+        ? 'image/png'
+        : name.endsWith('.gif')
+            ? 'image/gif'
+            : name.endsWith('.webp')
+                ? 'image/webp'
+                : name.endsWith('.bmp')
+                    ? 'image/bmp'
+                    : 'image/jpeg';
     p.addElement(ImageElement(
       id: p.newId(),
       base64: base64Encode(bytes),
@@ -746,7 +762,7 @@ class BoardCanvasState extends State<BoardCanvas> {
       width: 280,
       height: 200,
       mime: mime,
-      name: name,
+      name: file.name,
     ));
   }
 
@@ -847,28 +863,36 @@ class BoardCanvasState extends State<BoardCanvas> {
                       0,
                     )..scale(_zoom, _zoom, 1.0),
                     alignment: Alignment.topLeft,
-                    child: SizedBox(
-                      width: kOrigin * 2,
-                      height: kOrigin * 2,
-                      child: Stack(
-                        children: <Widget>[
-                          for (final e in b.sortedElements)
-                            _positionedElement(e),
-                          if (_interaction?.preview != null)
-                            _positionedElement(_interaction!.preview!, preview: true),
-                          if (_interaction?.kind == _InteractionKind.connector &&
-                              _interaction!.lineStart != null)
-                            _positionedElement(
-                              LineElement(
-                                id: '__preview',
-                                start: _interaction!.lineStart!,
-                                end: _cursor,
-                                color: colorToInt(p.strokeColor),
-                                endArrow: p.connectorArrow,
+                    child: OverflowBox(
+                      alignment: Alignment.topLeft,
+                      minWidth: kOrigin * 2,
+                      maxWidth: kOrigin * 2,
+                      minHeight: kOrigin * 2,
+                      maxHeight: kOrigin * 2,
+                      child: SizedBox(
+                        width: kOrigin * 2,
+                        height: kOrigin * 2,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: <Widget>[
+                            for (final e in b.sortedElements)
+                              _positionedElement(e),
+                            if (_interaction?.preview != null)
+                              _positionedElement(_interaction!.preview!, preview: true),
+                            if (_interaction?.kind == _InteractionKind.connector &&
+                                _interaction!.lineStart != null)
+                              _positionedElement(
+                                LineElement(
+                                  id: '__preview',
+                                  start: _interaction!.lineStart!,
+                                  end: _cursor,
+                                  color: colorToInt(p.strokeColor),
+                                  endArrow: p.connectorArrow,
+                                ),
+                                preview: true,
                               ),
-                              preview: true,
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
