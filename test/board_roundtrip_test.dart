@@ -59,6 +59,28 @@ void main() {
     expect(links[1].fallbackTitle, 'file.pdf');
   });
 
+  test('ссылки Google Диска с /u/0/ и формами распознаются', () {
+    final folder = findLinks(
+      'https://drive.google.com/drive/u/0/folders/folder123?usp=sharing',
+    ).single;
+    expect(folder.driveId, 'folder123');
+    expect(folder.driveKind, 'folder');
+    expect(folder.fallbackTitle, 'Папка Google Диска');
+
+    final doc = findLinks(
+      'https://docs.google.com/document/u/1/d/doc123/edit',
+    ).single;
+    expect(doc.driveId, 'doc123');
+    expect(doc.driveKind, 'document');
+    expect(doc.fallbackTitle, 'Документ Google');
+
+    final form = findLinks(
+      'https://docs.google.com/forms/d/e/form123/viewform',
+    ).single;
+    expect(form.driveId, 'form123');
+    expect(form.driveKind, 'form');
+  });
+
   test('жирный текст фигуры сохраняется в .oboard', () {
     final board = Board(id: 'bold', name: 'Жирный');
     board.elements.add(

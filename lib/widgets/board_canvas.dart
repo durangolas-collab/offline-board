@@ -714,6 +714,8 @@ class BoardCanvasState extends State<BoardCanvas> {
   }
 
   void _detectDoubleTap(Offset position) {
+    // Нажатие на комментарий не должно открывать редактор объекта под ним.
+    if (_commentAt(position) != null) return;
     final now = DateTime.now();
     if (now.difference(_lastTapTime).inMilliseconds < 320 &&
         (position - _lastTapPosition).distance < 12) {

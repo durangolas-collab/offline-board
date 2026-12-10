@@ -236,39 +236,65 @@ class LinkNameResolver {
   }
 }
 
+List<String> _withoutUserSegments(List<String> segments) {
+  final result = <String>[];
+  for (var i = 0; i < segments.length; i++) {
+    if (segments[i] == 'u' &&
+        i + 1 < segments.length &&
+        int.tryParse(segments[i + 1]) != null) {
+      i++;
+      continue;
+    }
+    result.add(segments[i]);
+  }
+  return result;
+}
+
 ({String id, String kind})? _parseGoogleDrive(String url) {
   final uri = Uri.tryParse(url);
   if (uri == null) return null;
   final host = uri.host.toLowerCase();
   if (!_googleHosts.contains(host)) return null;
-  final segments = uri.pathSegments;
+  // В ссылках Google может быть префикс аккаунта: /u/0/, /u/1/ и т.п.
+  final segments = _withoutUserSegments(uri.pathSegments);
   String? id;
   var kind = 'file';
 
   if (host == 'drive.google.com') {
-    if (segments.length >= 3 && segments[0] == 'file' && segments[1] == 'd') {
-      id = segments[2];
+    final fileIndex = segments.indexOf('file');
+    if (fileIndex >= 0 &&
+        fileIndex + 2 < segments.length &&
+        segments[fileIndex + 1] == 'd') {
+      id = segments[fileIndex + 2];
       kind = 'file';
-    } else if (segments.length >= 3 &&
-        segments[0] == 'drive' &&
-        segments[1] == 'folders') {
-      id = segments[2];
-      kind = 'folder';
     } else {
-      id = uri.queryParameters['id'];
-      if (id != null) kind = 'file';
+      final folderIndex = segments.indexOf('folders');
+      if (folderIndex >= 0 && folderIndex + 1 < segments.length) {
+        id = segments[folderIndex + 1];
+        kind = 'folder';
+      } else {
+        id = uri.queryParameters['id'];
+        if (id != null) kind = 'file';
+      }
     }
-  } else if (host == 'docs.google.com' &&
-      segments.length >= 3 &&
-      segments[1] == 'd') {
-    kind = switch (segments[0]) {
+  } else if (host == 'docs.google.com') {
+    final typeIndex = segments.indexOf('d');
+    final type = segments.isEmpty ? '' : segments.first;
+    kind = switch (type) {
       'document' => 'document',
       'spreadsheets' => 'spreadsheet',
       'presentation' => 'presentation',
       'forms' => 'form',
       _ => 'file',
     };
-    id = segments[2];
+    if (typeIndex >= 0 && typeIndex + 1 < segments.length) {
+      var idIndex = typeIndex + 1;
+      // Публичные формы: /forms/d/e/<id>/viewform
+      if (segments[idIndex] == 'e' && idIndex + 1 < segments.length) {
+        idIndex++;
+      }
+      id = segments[idIndex];
+    }
   }
 
   if (id == null || id.isEmpty) return null;
