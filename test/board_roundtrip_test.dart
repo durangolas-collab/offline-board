@@ -30,4 +30,17 @@ void main() {
     expect(line.start, Offset.zero);
     expect(line.end, const Offset(40, 55));
   });
+
+  test('текст объекта копируется целиком', () {
+    expect(
+      elementText(StickyElement(id: 's', text: 'Первая строка\nВторая строка')),
+      'Первая строка\nВторая строка',
+    );
+    expect(elementText(TextElement(id: 't', text: 'Заголовок')), 'Заголовок');
+    expect(elementText(ShapeElement(id: 'sh', text: 'Фигура')), 'Фигура');
+    expect(
+      elementText(LineElement(id: 'l', start: Offset.zero, end: const Offset(1, 1))),
+      '',
+    );
+  });
 }

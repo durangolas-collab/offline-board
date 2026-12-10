@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/board.dart';
+import '../models/board_element.dart';
 import '../providers/board_provider.dart';
 import '../services/board_file.dart';
 import '../widgets/board_canvas.dart';
@@ -79,6 +81,24 @@ class _BoardScreenState extends State<BoardScreen> {
         SnackBar(content: Text('Ошибка экспорта: $e')),
       );
     }
+  }
+
+  String get _selectedText => _provider.selectedElements
+      .map(elementText)
+      .where((text) => text.trim().isNotEmpty)
+      .join('\n\n');
+
+  Future<void> _copySelectedText() async {
+    final text = _selectedText;
+    if (text.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Текст скопирован'),
+        duration: Duration(seconds: 2),
+      ),
+    );
   }
 
   @override
@@ -173,6 +193,9 @@ class _BoardScreenState extends State<BoardScreen> {
                     icon: const Icon(Icons.more_vert),
                     onSelected: (value) {
                       switch (value) {
+                        case 'copy_text':
+                          _copySelectedText();
+                          break;
                         case 'layers':
                           _provider.toggleLayers();
                           break;
@@ -191,6 +214,13 @@ class _BoardScreenState extends State<BoardScreen> {
                       }
                     },
                     itemBuilder: (ctx) => <PopupMenuEntry<String>>[
+                      if (_selectedText.isNotEmpty) ...<PopupMenuEntry<String>>[
+                        const PopupMenuItem<String>(
+                          value: 'copy_text',
+                          child: Text('Копировать текст'),
+                        ),
+                        const PopupMenuDivider(),
+                      ],
                       CheckedPopupMenuItem<String>(
                         value: 'layers',
                         checked: _provider.showLayers,

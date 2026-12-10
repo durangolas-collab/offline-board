@@ -666,3 +666,11 @@ String describeElement(BoardElement e) => switch (e) {
       FrameElement() => 'Фрейм',
       _ => 'Элемент',
     };
+
+/// Весь текст объекта, который можно скопировать в буфер обмена.
+String elementText(BoardElement e) {
+  if (e is StickyElement) return e.text;
+  if (e is TextElement) return e.text;
+  if (e is ShapeElement) return e.text;
+  return '';
+}

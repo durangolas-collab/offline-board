@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/board_element.dart';
 import '../providers/board_provider.dart';
@@ -192,6 +193,17 @@ class PropertiesPanel extends StatelessWidget {
             onChanged: (text) => provider.mutateSelected((el) => _setText(el, text)),
             decoration: const InputDecoration(hintText: 'Введите текст'),
           ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _textOf(e).trim().isEmpty
+                  ? null
+                  : () => _copyText(context, _textOf(e)),
+              icon: const Icon(Icons.copy_rounded, size: 16),
+              label: const Text('Копировать текст'),
+            ),
+          ),
           const SizedBox(height: 10),
           _numberRow(
             'Размер шрифта',
@@ -245,6 +257,10 @@ class PropertiesPanel extends StatelessWidget {
   }
 
   Widget _multiElement(BuildContext context, List<BoardElement> elements) {
+    final text = elements
+        .map(_textOf)
+        .where((t) => t.trim().isNotEmpty)
+        .join('\n\n');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -257,6 +273,8 @@ class PropertiesPanel extends StatelessWidget {
           spacing: 6,
           runSpacing: 6,
           children: <Widget>[
+            if (text.isNotEmpty)
+              _actionChip(Icons.copy_rounded, 'Копировать текст', () => _copyText(context, text)),
             _actionChip(Icons.group_work_outlined, 'Группировать', provider.groupSelected),
             _actionChip(Icons.group_off_outlined, 'Разгруппировать', provider.ungroupSelected),
             _actionChip(Icons.copy_all_outlined, 'Дублировать', provider.duplicateSelected),
@@ -400,11 +418,18 @@ class PropertiesPanel extends StatelessWidget {
     return Colors.black;
   }
 
-  String _textOf(BoardElement e) {
-    if (e is StickyElement) return e.text;
-    if (e is TextElement) return e.text;
-    if (e is ShapeElement) return e.text;
-    return '';
+  String _textOf(BoardElement e) => elementText(e);
+
+  Future<void> _copyText(BuildContext context, String text) async {
+    if (text.trim().isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Текст скопирован'),
+        duration: Duration(seconds: 2),
+      ),
+    );
   }
 
   double _fontSize(BoardElement e) {
