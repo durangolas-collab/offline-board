@@ -91,13 +91,29 @@ jobs:
             "$BT/apksigner" verify --print-certs "$apk" | head -4
           done
 
+      - name: Rename APKs with version
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //' | cut -d+ -f1)
+          cd build/app/outputs/flutter-apk
+          for apk in *-release.apk; do
+            [ -e "$apk" ] || continue
+            case "$apk" in
+              app-release.apk) new="offline-board-$VERSION-universal.apk" ;;
+              app-arm64-v8a-release.apk) new="offline-board-$VERSION-arm64.apk" ;;
+              app-armeabi-v7a-release.apk) new="offline-board-$VERSION-arm32.apk" ;;
+              app-x86_64-release.apk) new="offline-board-$VERSION-x86_64.apk" ;;
+              *) new="offline-board-$VERSION-$apk" ;;
+            esac
+            mv "$apk" "$new"
+          done
+          ls -lh
+
       - name: Upload APKs
         uses: actions/upload-artifact@v7
         with:
           name: apk-release
           path: |
-            build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/flutter-apk/app-*-release.apk
+            build/app/outputs/flutter-apk/offline-board-*.apk
           if-no-files-found: error
 
   windows:
@@ -132,11 +148,13 @@ jobs:
       - name: Package EXE with DLLs
         shell: pwsh
         run: |
-          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "offline-board-windows.zip"
+          $version = [regex]::Match((Get-Content pubspec.yaml -Raw), '(?m)^version:\s*([^+]+)').Groups[1].Value
+          $version = $version.Trim()
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "offline-board-$version-windows.zip"
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v7
         with:
           name: windows-release
-          path: offline-board-windows.zip
+          path: offline-board-*-windows.zip
           if-no-files-found: error

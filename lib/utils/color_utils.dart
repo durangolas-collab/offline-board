@@ -33,3 +33,15 @@ const List<Color> kPalette = <Color>[
   Color(0xFFFFFFFF), // white
   Color(0xFF2B2E3A), // dark
 ];
+
+/// Контрастная палитра для линий, стрелок и обводок.
+const List<Color> kLinePalette = <Color>[
+  Color(0xFF2B2E3A), // графит
+  Color(0xFFE53935), // красный
+  Color(0xFF1E88E5), // синий
+  Color(0xFF43A047), // зелёный
+  Color(0xFFFB8C00), // оранжевый
+  Color(0xFF8E24AA), // фиолетовый
+  Color(0xFF6D4C41), // коричневый
+  Color(0xFF9E9E9E), // серый
+];

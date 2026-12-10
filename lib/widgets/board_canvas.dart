@@ -13,7 +13,9 @@ import '../models/board_element.dart';
 import '../models/enums.dart';
 import '../providers/board_provider.dart';
 import '../utils/color_utils.dart';
+import '../utils/link_utils.dart';
 import 'element_view.dart';
+import 'link_preview.dart';
 
 /// Координаты доски могут быть отрицательными — сдвигаем их в положительную
 /// область для виджетов, а при отрисовке компенсируем сдвиг в матрице.
@@ -245,6 +247,24 @@ class BoardCanvasState extends State<BoardCanvas> {
     return null;
   }
 
+  BoardComment? _commentAt(Offset screenPoint) {
+    final comments = board?.comments ?? <BoardComment>[];
+    for (final comment in comments.reversed) {
+      if (comment.resolved) continue;
+      final point = toScreen(Offset(comment.x, comment.y));
+      if ((point - screenPoint).distance <= 18) return comment;
+    }
+    return null;
+  }
+
+  LinkInfo? _firstSelectedLink() {
+    for (final element in p.selectedElements) {
+      final link = firstLink(elementText(element));
+      if (link != null) return link;
+    }
+    return null;
+  }
+
   // -------------------------------------------------------------------------
   // Жесты указателя
   // -------------------------------------------------------------------------
@@ -265,6 +285,13 @@ class BoardCanvasState extends State<BoardCanvas> {
     _closeEditing();
 
     final screen = event.localPosition;
+    if (p.tool == BoardTool.select) {
+      final comment = _commentAt(screen);
+      if (comment != null) {
+        widget.onOpenComments();
+        return;
+      }
+    }
     // Правая или средняя кнопка мыши — панорамирование.
     if ((event.buttons & kSecondaryButton) != 0 ||
         (event.buttons & kTertiaryButton) != 0 ||
@@ -762,7 +789,7 @@ class BoardCanvasState extends State<BoardCanvas> {
     );
     if (result != null) {
       p.addComment(position: position, text: result);
-      p.toggleComments();
+      p.setCommentsVisible(true);
     }
   }
 
@@ -851,6 +878,12 @@ class BoardCanvasState extends State<BoardCanvas> {
   Widget build(BuildContext context) {
     final b = board;
     if (b == null) return const SizedBox.expand();
+
+    final selectedLink = p.editingElementId == null &&
+            p.tool == BoardTool.select
+        ? _firstSelectedLink()
+        : null;
+    final bounds = selectionBounds;
 
     final cursor = _spaceDown || p.tool == BoardTool.pan
         ? SystemMouseCursors.grab
@@ -949,6 +982,8 @@ class BoardCanvasState extends State<BoardCanvas> {
                     ),
                   ),
                 ),
+                if (selectedLink != null && bounds != null)
+                  _linkChip(selectedLink, toScreenRect(bounds)),
                 if (p.editingElementId != null) _editingOverlay(),
               ],
             ),
@@ -981,6 +1016,22 @@ class BoardCanvasState extends State<BoardCanvas> {
           child: ElementView(element: e, selected: p.selectedIds.contains(e.id) || preview),
         ),
       ),
+    );
+  }
+
+  Widget _linkChip(LinkInfo link, Rect rect) {
+    const width = 230.0;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final left = rect.left
+        .clamp(8.0, math.max(8.0, screenWidth - width - 8))
+        .toDouble();
+    var top = rect.top - 44;
+    if (top < 8) top = rect.top + 8;
+    return Positioned(
+      left: left,
+      top: top,
+      width: width,
+      child: LinkPreview(link: link, compact: true),
     );
   }
 

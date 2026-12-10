@@ -140,6 +140,16 @@ class BoardProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setCommentsVisible(bool value) {
+    if (_showComments == value) return;
+    _showComments = value;
+    if (value) {
+      _showLayers = false;
+      _showProperties = false;
+    }
+    notifyListeners();
+  }
+
   void closeProperties() {
     if (!_showProperties) return;
     _showProperties = false;

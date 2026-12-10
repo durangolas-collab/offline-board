@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
+import '../app_version.dart';
 import '../models/board.dart';
 import '../services/board_file.dart';
+import '../widgets/version_badge.dart';
 import 'board_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -139,7 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'Offline Board',
-              applicationVersion: '1.0.0',
+              applicationVersion: appVersionLabel,
               children: const <Widget>[
                 Text(
                   'Офлайн-доска в стиле Miro. Работает без интернета. '
@@ -150,88 +152,99 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _boards.isEmpty
-              ? _emptyState()
-              : GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 260,
-                    mainAxisExtent: 170,
-                    crossAxisSpacing: 14,
-                    mainAxisSpacing: 14,
-                  ),
-                  itemCount: _boards.length,
-                  itemBuilder: (context, index) {
-                    final board = _boards[index];
-                    return Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => _openBoard(board),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE7EBFF),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(Icons.dashboard_outlined, color: Color(0xFF4262F5)),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                board.name,
-                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${board.elements.length} элементов · ${DateFormat('dd.MM.yyyy HH:mm').format(board.updatedAt.toLocal())}',
-                                style: const TextStyle(fontSize: 11, color: Colors.black54),
-                              ),
-                              const Spacer(),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: <Widget>[
-                                  IconButton(
-                                    tooltip: 'Переименовать',
-                                    icon: const Icon(Icons.edit_outlined, size: 18),
-                                    onPressed: () => _renameBoard(board),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Экспорт файлом',
-                                    icon: const Icon(Icons.ios_share_outlined, size: 18),
-                                    onPressed: () async {
-                                      try {
-                                        await BoardFile.export(board);
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(content: Text('Ошибка экспорта: $e')),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Удалить',
-                                    icon: const Icon(Icons.delete_outline, size: 18),
-                                    onPressed: () => _deleteBoard(board),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+      body: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _boards.isEmpty
+                    ? _emptyState()
+                    : GridView.builder(
+                        padding: const EdgeInsets.all(16),
+                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 260,
+                          mainAxisExtent: 170,
+                          crossAxisSpacing: 14,
+                          mainAxisSpacing: 14,
                         ),
+                        itemCount: _boards.length,
+                        itemBuilder: (context, index) {
+                          final board = _boards[index];
+                          return Card(
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => _openBoard(board),
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Container(
+                                      width: 38,
+                                      height: 38,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFE7EBFF),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: const Icon(Icons.dashboard_outlined, color: Color(0xFF4262F5)),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      board.name,
+                                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${board.elements.length} элементов · ${DateFormat('dd.MM.yyyy HH:mm').format(board.updatedAt.toLocal())}',
+                                      style: const TextStyle(fontSize: 11, color: Colors.black54),
+                                    ),
+                                    const Spacer(),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.end,
+                                      children: <Widget>[
+                                        IconButton(
+                                          tooltip: 'Переименовать',
+                                          icon: const Icon(Icons.edit_outlined, size: 18),
+                                          onPressed: () => _renameBoard(board),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Экспорт файлом',
+                                          icon: const Icon(Icons.ios_share_outlined, size: 18),
+                                          onPressed: () async {
+                                            try {
+                                              await BoardFile.export(board);
+                                            } catch (e) {
+                                              if (!mounted) return;
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                SnackBar(content: Text('Ошибка экспорта: $e')),
+                                              );
+                                            }
+                                          },
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Удалить',
+                                          icon: const Icon(Icons.delete_outline, size: 18),
+                                          onPressed: () => _deleteBoard(board),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
+          ),
+          const Positioned(
+            left: 12,
+            bottom: 12,
+            child: VersionBadge(),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _createBoard,
         icon: const Icon(Icons.add),

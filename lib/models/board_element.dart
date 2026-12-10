@@ -216,6 +216,7 @@ class ShapeElement extends BoardElement {
   String text;
   int textColor;
   double fontSize;
+  bool bold;
 
   ShapeElement({
     required super.id,
@@ -237,6 +238,7 @@ class ShapeElement extends BoardElement {
     this.text = '',
     this.textColor = 0xFF2B2E3A,
     this.fontSize = 16,
+    this.bold = false,
   }) : super(type: ElementType.shape);
 
   @override
@@ -260,6 +262,7 @@ class ShapeElement extends BoardElement {
         text: text,
         textColor: textColor,
         fontSize: fontSize,
+        bold: bold,
       );
 
   @override
@@ -272,6 +275,7 @@ class ShapeElement extends BoardElement {
         'text': text,
         'textColor': textColor,
         'fontSize': fontSize,
+        'bold': bold,
       };
 
   factory ShapeElement.fromJson(Map<String, dynamic> j) {
@@ -287,6 +291,7 @@ class ShapeElement extends BoardElement {
     e.text = j['text'] as String? ?? '';
     e.textColor = (j['textColor'] as num?)?.toInt() ?? e.textColor;
     e.fontSize = (j['fontSize'] as num?)?.toDouble() ?? e.fontSize;
+    e.bold = j['bold'] as bool? ?? e.bold;
     return e;
   }
 }

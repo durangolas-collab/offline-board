@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:offline_board/models/board.dart';
 import 'package:offline_board/models/board_element.dart';
 import 'package:offline_board/services/board_file.dart';
+import 'package:offline_board/utils/link_utils.dart';
 
 void main() {
   test('сериализация и десериализация доски', () {
@@ -42,5 +43,29 @@ void main() {
       elementText(LineElement(id: 'l', start: Offset.zero, end: const Offset(1, 1))),
       '',
     );
+  });
+
+  test('ссылки находятся, Google Диск распознаётся', () {
+    final links = findLinks(
+      'Смотри https://drive.google.com/file/d/abc123/view?usp=sharing '
+      'и https://example.com/file.pdf.',
+    );
+    expect(links.length, 2);
+    expect(links[0].url, contains('drive.google.com'));
+    expect(links[0].isGoogleDrive, isTrue);
+    expect(links[0].driveId, 'abc123');
+    expect(links[0].fallbackTitle, 'Файл Google Диска');
+    expect(links[1].url, 'https://example.com/file.pdf');
+    expect(links[1].fallbackTitle, 'file.pdf');
+  });
+
+  test('жирный текст фигуры сохраняется в .oboard', () {
+    final board = Board(id: 'bold', name: 'Жирный');
+    board.elements.add(
+      ShapeElement(id: 'shape-bold', text: 'Важно', bold: true),
+    );
+    final restored = BoardFile.decode(BoardFile.encode(board));
+    final shape = restored.elements.single as ShapeElement;
+    expect(shape.bold, isTrue);
   });
 }

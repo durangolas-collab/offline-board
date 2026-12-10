@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/board_element.dart';
 import '../models/enums.dart';
 import '../utils/color_utils.dart';
+import '../utils/link_utils.dart';
 
 /// Отображение одного элемента доски. Виджет сам не обрабатывает жесты —
 /// ими управляет BoardCanvas через hit-testing.
@@ -82,10 +83,9 @@ class ElementView extends StatelessWidget {
             alignment: alignment,
             child: SizedBox(
               width: width,
-              child: Text(
-                e.text,
+              child: Text.rich(
+                buildLinkText(e.text, style),
                 textAlign: e.align,
-                style: style,
               ),
             ),
           );
@@ -109,14 +109,17 @@ class ElementView extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Center(
-                child: Text(
-                  e.text,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: intToColor(e.textColor),
-                    fontSize: e.fontSize,
-                    height: 1.2,
+                child: Text.rich(
+                  buildLinkText(
+                    e.text,
+                    TextStyle(
+                      color: intToColor(e.textColor),
+                      fontSize: e.fontSize,
+                      fontWeight: e.bold ? FontWeight.bold : FontWeight.normal,
+                      height: 1.2,
+                    ),
                   ),
+                  textAlign: TextAlign.center,
                 ),
               ),
             ),
@@ -127,20 +130,20 @@ class ElementView extends StatelessWidget {
   }
 
   Widget _text(TextElement e) {
+    final style = TextStyle(
+      color: intToColor(e.color),
+      fontSize: e.fontSize,
+      fontWeight: e.bold ? FontWeight.bold : FontWeight.normal,
+      fontStyle: e.italic ? FontStyle.italic : FontStyle.normal,
+      height: 1.2,
+      decoration: selected ? TextDecoration.underline : null,
+    );
     return SizedBox(
       width: e.width,
       height: e.height,
-      child: Text(
-        e.text,
+      child: Text.rich(
+        buildLinkText(e.text, style),
         textAlign: e.align,
-        style: TextStyle(
-          color: intToColor(e.color),
-          fontSize: e.fontSize,
-          fontWeight: e.bold ? FontWeight.bold : FontWeight.normal,
-          fontStyle: e.italic ? FontStyle.italic : FontStyle.normal,
-          height: 1.2,
-          decoration: selected ? TextDecoration.underline : null,
-        ),
       ),
     );
   }
@@ -231,10 +234,17 @@ class _ShapePainter extends CustomPainter {
       ..style = PaintingStyle.fill
       ..color = intToColor(element.fillColor);
     canvas.drawPath(path, paint);
+    if (selected) {
+      final halo = Paint()
+        ..style = PaintingStyle.stroke
+        ..color = const Color(0x334262F5)
+        ..strokeWidth = element.strokeWidth + 4;
+      canvas.drawPath(path, halo);
+    }
     final outline = Paint()
       ..style = PaintingStyle.stroke
-      ..color = selected ? const Color(0xFF4262F5) : intToColor(element.strokeColor)
-      ..strokeWidth = selected ? element.strokeWidth + 1 : element.strokeWidth;
+      ..color = intToColor(element.strokeColor)
+      ..strokeWidth = element.strokeWidth;
     canvas.drawPath(path, outline);
   }
 
@@ -267,8 +277,7 @@ class _ShapePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ShapePainter old) =>
-      old.element != element || old.selected != selected;
+  bool shouldRepaint(covariant _ShapePainter old) => true;
 }
 
 class _LinePainter extends CustomPainter {
@@ -283,10 +292,18 @@ class _LinePainter extends CustomPainter {
     // поэтому вычитаем его из абсолютных координат точек.
     final start = element.start - Offset(element.rect.left - 2, element.rect.top - 2);
     final end = element.end - Offset(element.rect.left - 2, element.rect.top - 2);
-    final color = selected ? const Color(0xFF4262F5) : intToColor(element.color);
+    final color = intToColor(element.color);
+    if (selected) {
+      final halo = Paint()
+        ..color = const Color(0x334262F5)
+        ..strokeWidth = element.strokeWidth + 6
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke;
+      canvas.drawLine(start, end, halo);
+    }
     final paint = Paint()
       ..color = color
-      ..strokeWidth = selected ? element.strokeWidth + 1 : element.strokeWidth
+      ..strokeWidth = element.strokeWidth
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
     canvas.drawLine(start, end, paint);
@@ -319,6 +336,5 @@ class _LinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _LinePainter old) =>
-      old.element != element || old.selected != selected;
+  bool shouldRepaint(covariant _LinePainter old) => true;
 }

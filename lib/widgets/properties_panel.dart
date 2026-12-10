@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../models/board_element.dart';
 import '../providers/board_provider.dart';
 import '../utils/color_utils.dart';
+import '../utils/link_utils.dart';
+import 'link_preview.dart';
 
 class PropertiesPanel extends StatelessWidget {
   final BoardProvider provider;
@@ -120,6 +122,7 @@ class PropertiesPanel extends StatelessWidget {
   }
 
   Widget _singleElement(BuildContext context, BoardElement e) {
+    final link = firstLink(_textOf(e));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -164,21 +167,53 @@ class PropertiesPanel extends StatelessWidget {
           fieldKey: 'h-${e.id}',
         ),
 
-        const SizedBox(height: 14),
-        const Text('Цвет заливки', style: TextStyle(fontSize: 12, color: Colors.black54)),
-        const SizedBox(height: 6),
-        _palette(
-          current: _fillColor(e),
-          onPick: (c) => provider.mutateSelected((el) => _setFill(el, colorToInt(c))),
-        ),
+        if (e is StickyElement || e is ShapeElement || e is TextElement) ...<Widget>[
+          const SizedBox(height: 14),
+          Text(
+            e is TextElement ? 'Цвет текста' : 'Цвет заливки',
+            style: const TextStyle(fontSize: 12, color: Colors.black54),
+          ),
+          const SizedBox(height: 6),
+          _palette(
+            current: _fillColor(e),
+            onPick: (c) => provider.mutateSelected((el) => _setFill(el, colorToInt(c))),
+          ),
+        ],
 
-        if (e is ShapeElement || e is LineElement || e is FrameElement) ...<Widget>[
+        if (e is ShapeElement) ...<Widget>[
           const SizedBox(height: 12),
           const Text('Цвет линии', style: TextStyle(fontSize: 12, color: Colors.black54)),
           const SizedBox(height: 6),
           _palette(
+            palette: kLinePalette,
             current: _strokeColor(e),
             onPick: (c) => provider.mutateSelected((el) => _setStroke(el, colorToInt(c))),
+          ),
+        ],
+
+        if (e is LineElement) ...<Widget>[
+          const SizedBox(height: 12),
+          const Text('Цвет стрелки', style: TextStyle(fontSize: 12, color: Colors.black54)),
+          const SizedBox(height: 6),
+          _palette(
+            palette: kLinePalette,
+            current: intToColor(e.color),
+            onPick: (c) => provider.mutateSelected((el) {
+              if (el is LineElement) el.color = colorToInt(c);
+            }),
+          ),
+        ],
+
+        if (e is FrameElement) ...<Widget>[
+          const SizedBox(height: 12),
+          const Text('Цвет линии', style: TextStyle(fontSize: 12, color: Colors.black54)),
+          const SizedBox(height: 6),
+          _palette(
+            palette: kLinePalette,
+            current: intToColor(e.color),
+            onPick: (c) => provider.mutateSelected((el) {
+              if (el is FrameElement) el.color = colorToInt(c);
+            }),
           ),
         ],
 
@@ -204,6 +239,10 @@ class PropertiesPanel extends StatelessWidget {
               label: const Text('Копировать текст'),
             ),
           ),
+          if (link != null) ...<Widget>[
+            const SizedBox(height: 10),
+            LinkPreview(link: link),
+          ],
           const SizedBox(height: 10),
           _numberRow(
             'Размер шрифта',
@@ -213,15 +252,13 @@ class PropertiesPanel extends StatelessWidget {
           ),
         ],
 
-        if (e is StickyElement) ...<Widget>[
-          const SizedBox(height: 8),
+        if (e is StickyElement || e is TextElement || e is ShapeElement) ...<Widget>[
+          const SizedBox(height: 6),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Полужирный', style: TextStyle(fontSize: 13)),
-            value: e.bold,
-            onChanged: (v) => provider.mutateSelected((el) {
-              if (el is StickyElement) el.bold = v;
-            }),
+            title: const Text('Жирный шрифт', style: TextStyle(fontSize: 13)),
+            value: _isBold(e),
+            onChanged: (v) => provider.mutateSelected((el) => _setBold(el, v)),
           ),
         ],
         if (e is LineElement) ...<Widget>[
@@ -261,6 +298,14 @@ class PropertiesPanel extends StatelessWidget {
         .map(_textOf)
         .where((t) => t.trim().isNotEmpty)
         .join('\n\n');
+    LinkInfo? link;
+    for (final e in elements) {
+      final found = firstLink(_textOf(e));
+      if (found != null) {
+        link = found;
+        break;
+      }
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -281,6 +326,10 @@ class PropertiesPanel extends StatelessWidget {
             _actionChip(Icons.delete_outline, 'Удалить', provider.deleteSelected),
           ],
         ),
+        if (link != null) ...<Widget>[
+          const SizedBox(height: 12),
+          LinkPreview(link: link),
+        ],
         const SizedBox(height: 16),
         _reorderButtons(),
         const SizedBox(height: 12),
@@ -377,10 +426,14 @@ class PropertiesPanel extends StatelessWidget {
     );
   }
 
-  Widget _palette({required Color current, required ValueChanged<Color> onPick}) {
+  Widget _palette({
+    required Color current,
+    required ValueChanged<Color> onPick,
+    List<Color> palette = kPalette,
+  }) {
     return Wrap(
       spacing: 4,
-      children: kPalette
+      children: palette
           .map(
             (c) => GestureDetector(
               onTap: () => onPick(c),
@@ -437,6 +490,19 @@ class PropertiesPanel extends StatelessWidget {
     if (e is TextElement) return e.fontSize;
     if (e is ShapeElement) return e.fontSize;
     return 16;
+  }
+
+  bool _isBold(BoardElement e) {
+    if (e is StickyElement) return e.bold;
+    if (e is TextElement) return e.bold;
+    if (e is ShapeElement) return e.bold;
+    return false;
+  }
+
+  void _setBold(BoardElement e, bool value) {
+    if (e is StickyElement) e.bold = value;
+    if (e is TextElement) e.bold = value;
+    if (e is ShapeElement) e.bold = value;
   }
 
   void _setFill(BoardElement e, int color) {

@@ -5,11 +5,13 @@ import '../models/board.dart';
 import '../models/board_element.dart';
 import '../providers/board_provider.dart';
 import '../services/board_file.dart';
+import '../utils/link_utils.dart';
 import '../widgets/board_canvas.dart';
 import '../widgets/comments_panel.dart';
 import '../widgets/layers_panel.dart';
 import '../widgets/properties_panel.dart';
 import '../widgets/toolbar.dart';
+import '../widgets/version_badge.dart';
 
 class BoardScreen extends StatefulWidget {
   static const String routeName = '/board';
@@ -101,6 +103,24 @@ class _BoardScreenState extends State<BoardScreen> {
     );
   }
 
+  LinkInfo? get _selectedLink {
+    for (final element in _provider.selectedElements) {
+      final link = firstLink(elementText(element));
+      if (link != null) return link;
+    }
+    return null;
+  }
+
+  Future<void> _openSelectedLink() async {
+    final link = _selectedLink;
+    if (link == null) return;
+    final opened = await openExternalLink(link.url);
+    if (!mounted || opened) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Не удалось открыть ссылку')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).shortestSide >= 600;
@@ -156,6 +176,12 @@ class _BoardScreenState extends State<BoardScreen> {
                     color: const Color(0xFFD32F2F),
                     onPressed: _provider.deleteSelected,
                   ),
+                if (_selectedLink != null)
+                  IconButton(
+                    tooltip: 'Открыть ссылку',
+                    icon: const Icon(Icons.open_in_new_rounded),
+                    onPressed: _openSelectedLink,
+                  ),
                 if (isWide) ...<Widget>[
                   const VerticalDivider(width: 12),
                   IconButton(
@@ -196,6 +222,9 @@ class _BoardScreenState extends State<BoardScreen> {
                         case 'copy_text':
                           _copySelectedText();
                           break;
+                        case 'open_link':
+                          _openSelectedLink();
+                          break;
                         case 'layers':
                           _provider.toggleLayers();
                           break;
@@ -218,6 +247,13 @@ class _BoardScreenState extends State<BoardScreen> {
                         const PopupMenuItem<String>(
                           value: 'copy_text',
                           child: Text('Копировать текст'),
+                        ),
+                        const PopupMenuDivider(),
+                      ],
+                      if (_selectedLink != null) ...<PopupMenuEntry<String>>[
+                        const PopupMenuItem<String>(
+                          value: 'open_link',
+                          child: Text('Открыть ссылку'),
                         ),
                         const PopupMenuDivider(),
                       ],
@@ -266,7 +302,13 @@ class _BoardScreenState extends State<BoardScreen> {
                                     BoardCanvas(
                                       key: _canvasKey,
                                       provider: _provider,
-                                      onOpenComments: _provider.toggleComments,
+                                      onOpenComments: () =>
+                                          _provider.setCommentsVisible(true),
+                                    ),
+                                    const Positioned(
+                                      left: 12,
+                                      bottom: 12,
+                                      child: VersionBadge(),
                                     ),
                                     Positioned(
                                       right: 12,

@@ -80,29 +80,27 @@ class CommentsPanel extends StatelessWidget {
                             '${c.author} · ${DateFormat('dd.MM HH:mm').format(c.createdAt.toLocal())}',
                             style: const TextStyle(fontSize: 10),
                           ),
-                          trailing: SizedBox(
-                            width: 64,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                IconButton(
-                                  icon: Icon(
-                                    c.resolved ? Icons.replay : Icons.check_circle_outline,
-                                    size: 16,
-                                  ),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
-                                  onPressed: () => provider.toggleComment(c.id),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              IconButton(
+                                tooltip: c.resolved
+                                    ? 'Вернуть комментарий'
+                                    : 'Отметить решённым',
+                                visualDensity: VisualDensity.compact,
+                                icon: Icon(
+                                  c.resolved ? Icons.replay : Icons.check_circle_outline,
+                                  size: 20,
                                 ),
-                                const SizedBox(width: 6),
-                                IconButton(
-                                  icon: const Icon(Icons.delete_outline, size: 16),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
-                                  onPressed: () => provider.deleteComment(c.id),
-                                ),
-                              ],
-                            ),
+                                onPressed: () => provider.toggleComment(c.id),
+                              ),
+                              IconButton(
+                                tooltip: 'Удалить комментарий',
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(Icons.delete_outline, size: 20),
+                                onPressed: () => provider.deleteComment(c.id),
+                              ),
+                            ],
                           ),
                         ),
                       );

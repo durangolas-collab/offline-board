@@ -1,7 +1,7 @@
 name: offline_board
 description: Офлайн-доска в стиле Miro для Android и Windows с передачей файлами.
 publish_to: "none"
-version: 1.0.4+5
+version: 1.0.5+6
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -13,6 +13,7 @@ dependencies:
   path_provider: ^2.1.4
   file_picker: ^10.3.7
   share_plus: ^10.0.2
+  url_launcher: ^6.3.0
   uuid: ^4.4.2
   intl: ^0.19.0
 

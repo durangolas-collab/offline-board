@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Приложение полностью офлайн: доступ в интернет не нужен. -->
+    <!-- Доски работают офлайн. Интернет нужен только для открытия ссылок
+         и определения названия файла по ссылке Google Диска. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <queries>
         <!-- Для «Поделиться файлом доски» через share_plus. -->
@@ -18,6 +20,15 @@
         <intent>
             <action android:name="android.intent.action.GET_CONTENT" />
             <data android:mimeType="*/*" />
+        </intent>
+        <!-- Для открытия http(s)-ссылок во внешнем браузере. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
         </intent>
     </queries>
 

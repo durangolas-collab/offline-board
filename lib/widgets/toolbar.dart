@@ -35,6 +35,8 @@ class BoardToolbar extends StatelessWidget {
             const _Divider(),
             _colorPicker(),
             const _Divider(),
+            _strokeColorPicker(),
+            const _Divider(),
             _toggle(
               icon: Icons.linear_scale_rounded,
               label: 'Стрелка',
@@ -127,6 +129,92 @@ class BoardToolbar extends StatelessWidget {
           )
           .toList(),
     );
+  }
+
+  Widget _strokeColorPicker() {
+    return PopupMenuButton<Color>(
+      tooltip: 'Цвет стрелки и линий',
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      onSelected: provider.setStrokeColor,
+      itemBuilder: (context) => kLinePalette
+          .map(
+            (color) => PopupMenuItem<Color>(
+              value: color,
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: provider.strokeColor == color
+                            ? const Color(0xFF4262F5)
+                            : const Color(0xFFD8DCE6),
+                        width: provider.strokeColor == color ? 3 : 1,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(_lineColorName(color)),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+      child: Container(
+        width: 48,
+        height: 48,
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Stack(
+              alignment: Alignment.center,
+              children: <Widget>[
+                const Icon(Icons.linear_scale_rounded, size: 21),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: provider.strokeColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 1),
+            const Text(
+              'Цвет линии',
+              style: TextStyle(fontSize: 7.5, color: Colors.black54),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _lineColorName(Color color) {
+    return switch (color.toARGB32()) {
+      0xFF2B2E3A => 'Графит',
+      0xFFE53935 => 'Красный',
+      0xFF1E88E5 => 'Синий',
+      0xFF43A047 => 'Зелёный',
+      0xFFFB8C00 => 'Оранжевый',
+      0xFF8E24AA => 'Фиолетовый',
+      0xFF6D4C41 => 'Коричневый',
+      0xFF9E9E9E => 'Серый',
+      _ => 'Цвет',
+    };
   }
 
   Widget _toggle({
